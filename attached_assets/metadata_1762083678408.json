@@ -1,0 +1,5 @@
+{
+  "name": "AI Website Cloner",
+  "description": "An AI-powered tool that generates a visual clone of a website's frontend. Provide a URL and a description, and the AI will generate the HTML and Tailwind CSS code to replicate its design.",
+  "requestFramePermissions": []
+}
