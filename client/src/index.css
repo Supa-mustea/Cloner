@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Prevent Vite HMR overlay from blocking UI on mobile */
+#vite-error-overlay {
+  z-index: 9999;
+}
+
+/* Ensure proper mobile scrolling */
+html, body {
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
 /* LIGHT MODE */
 :root {
   --button-outline: rgba(0,0,0, .10);

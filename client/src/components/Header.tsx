@@ -1,8 +1,8 @@
+
 import { useState } from 'react';
-import { Code2, Download, FolderOpen, Sparkles } from 'lucide-react';
+import { Code2, Sparkles, FolderOpen, Download, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -10,6 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface HeaderProps {
   url: string;
@@ -40,74 +46,38 @@ export function Header({
   isCloning,
   isGenerating,
 }: HeaderProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   return (
-    <header className="min-h-16 bg-card border-b border-border px-3 sm:px-6 py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-4">
-      {/* Logo */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
-          <Code2 className="h-5 w-5 text-primary-foreground" />
+    <header className="bg-card border-b border-border">
+      {/* Main Header Row */}
+      <div className="px-3 sm:px-6 py-3 flex items-center gap-2 sm:gap-4">
+        {/* Logo */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+            <Code2 className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <span className="text-lg font-bold hidden sm:block">AI Cloner</span>
         </div>
-        <span className="text-xl font-bold hidden sm:block">AI Cloner</span>
-      </div>
 
-      {/* URL Input */}
-      <div className="flex-1 w-full sm:w-auto sm:max-w-md order-3 sm:order-none">
-        <Input
-          placeholder="https://example.com"
-          value={url}
-          onChange={(e) => onUrlChange(e.target.value)}
-          className="h-10 bg-muted border-border text-sm"
-          data-testid="input-url"
-        />
-      </div>
+        {/* URL Input - Always visible */}
+        <div className="flex-1 min-w-0">
+          <Input
+            placeholder="https://example.com"
+            value={url}
+            onChange={(e) => onUrlChange(e.target.value)}
+            className="h-9 sm:h-10 bg-muted border-border text-sm"
+            data-testid="input-url"
+          />
+        </div>
 
-      {/* Prompt Input */}
-      <div className="flex-1 max-w-lg hidden lg:block">
-        <Textarea
-          placeholder="Optional: Describe what you want to clone or modify..."
-          value={prompt}
-          onChange={(e) => onPromptChange(e.target.value)}
-          className="min-h-10 max-h-20 resize-none bg-muted border-border text-sm"
-          rows={1}
-          data-testid="input-prompt"
-        />
-      </div>
-
-      {/* Framework Selector */}
-      <Select value={framework} onValueChange={(value) => onFrameworkChange(value as 'nodejs' | 'python' | 'go')}>
-        <SelectTrigger className="w-32 sm:w-40 bg-muted border-border text-sm" data-testid="select-framework">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="nodejs" data-testid="option-nodejs">
-            <div className="flex items-center gap-2">
-              <span className="text-green-500">●</span>
-              <span>Node.js</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="python" data-testid="option-python">
-            <div className="flex items-center gap-2">
-              <span className="text-blue-500">●</span>
-              <span>Python</span>
-            </div>
-          </SelectItem>
-          <SelectItem value="go" data-testid="option-go">
-            <div className="flex items-center gap-2">
-              <span className="text-cyan-500">●</span>
-              <span>Go</span>
-            </div>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-
-      {/* Action Buttons */}
-      <div className="flex items-center gap-2 flex-shrink-0 order-2 sm:order-none ml-auto sm:ml-0">
+        {/* Clone Button */}
         <Button
           onClick={onClone}
           disabled={!url || isCloning}
           data-testid="button-clone"
           size="sm"
-          className="h-10"
+          className="h-9 sm:h-10 flex-shrink-0"
         >
           {isCloning ? (
             <>
@@ -121,39 +91,96 @@ export function Header({
             </>
           )}
         </Button>
-        
-        <Button
-          variant="secondary"
-          onClick={onGenerateBackend}
-          disabled={isGenerating}
-          data-testid="button-generate-backend"
-          size="sm"
-          className="hidden md:flex h-10"
-        >
-          {isGenerating ? 'Generating...' : 'Generate Backend'}
-        </Button>
 
-        <Button
-          variant="secondary"
-          onClick={onOpenProjects}
-          data-testid="button-projects"
-          size="sm"
-          className="hidden sm:flex h-10"
-        >
-          <FolderOpen className="h-4 w-4 sm:mr-2" />
-          <span className="hidden lg:inline">Projects</span>
-        </Button>
+        {/* More Options - Mobile */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild className="md:hidden">
+            <Button variant="outline" size="sm" className="h-9">
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={() => setIsExpanded(!isExpanded)}>
+              {isExpanded ? 'Hide' : 'Show'} Advanced Options
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onGenerateBackend} disabled={isGenerating}>
+              Generate Backend
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onOpenProjects}>
+              Projects
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onExport}>
+              Export
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onExport}
-          data-testid="button-export"
-          className="h-10 w-10"
-        >
-          <Download className="h-4 w-4" />
-        </Button>
+        {/* Desktop Actions */}
+        <div className="hidden md:flex items-center gap-2 flex-shrink-0">
+          <Button
+            variant="secondary"
+            onClick={onGenerateBackend}
+            disabled={isGenerating}
+            data-testid="button-generate-backend"
+            size="sm"
+            className="h-10"
+          >
+            {isGenerating ? 'Generating...' : 'Generate Backend'}
+          </Button>
+
+          <Button
+            variant="secondary"
+            onClick={onOpenProjects}
+            data-testid="button-projects"
+            size="sm"
+            className="h-10"
+          >
+            <FolderOpen className="h-4 w-4 sm:mr-2" />
+            <span className="hidden lg:inline">Projects</span>
+          </Button>
+
+          <Button
+            variant="secondary"
+            onClick={onExport}
+            data-testid="button-export"
+            size="sm"
+            className="h-10"
+          >
+            <Download className="h-4 w-4 sm:mr-2" />
+            <span className="hidden lg:inline">Export</span>
+          </Button>
+        </div>
       </div>
+
+      {/* Advanced Options Row - Mobile/Tablet */}
+      {(isExpanded || window.innerWidth >= 768) && (
+        <div className="px-3 sm:px-6 pb-3 flex flex-col sm:flex-row gap-2 sm:gap-4 border-t border-border pt-3 md:border-t-0 md:pt-0">
+          {/* Prompt Input */}
+          <div className="flex-1">
+            <Input
+              placeholder="Describe your changes (optional)"
+              value={prompt}
+              onChange={(e) => onPromptChange(e.target.value)}
+              className="h-9 sm:h-10 bg-muted border-border text-sm"
+              data-testid="input-prompt"
+            />
+          </div>
+
+          {/* Framework Selector */}
+          <div className="w-full sm:w-40">
+            <Select value={framework} onValueChange={onFrameworkChange}>
+              <SelectTrigger className="h-9 sm:h-10 bg-muted border-border" data-testid="select-framework">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nodejs">Node.js</SelectItem>
+                <SelectItem value="python">Python</SelectItem>
+                <SelectItem value="go">Go</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

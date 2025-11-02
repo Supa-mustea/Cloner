@@ -2,6 +2,17 @@
 import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 
+// Configure Monaco environment to prevent web worker errors
+self.MonacoEnvironment = {
+  getWorker(_: unknown, label: string) {
+    // Return a simple worker that runs in the main thread
+    return new Worker(
+      new URL('monaco-editor/esm/vs/editor/editor.worker.js', import.meta.url),
+      { type: 'module' }
+    );
+  }
+};
+
 interface MonacoEditorProps {
   value: string;
   language?: string;
