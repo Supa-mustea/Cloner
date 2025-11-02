@@ -1,17 +1,43 @@
 import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 
-// Configure Monaco environment to prevent web worker errors
-// Moved this inside useEffect to ensure it runs in the browser environment
-// self.MonacoEnvironment = {
-//   getWorker(_: unknown, label: string) {
-//     // Return a simple worker that runs in the main thread
-//     return new Worker(
-//       new URL('monaco-editor/esm/vs/editor/editor.worker.js', import.meta.url),
-//       { type: 'module' }
-//     );
-//   }
-// };
+// Configure Monaco Editor environment for web workers
+if (typeof window !== 'undefined') {
+  (window as any).MonacoEnvironment = {
+    getWorker(_: string, label: string) {
+      const getWorkerModule = (moduleUrl: string, label: string) => {
+        return new Worker(
+          new URL(
+            `monaco-editor/esm/vs/${moduleUrl}`,
+            import.meta.url
+          ),
+          {
+            name: label,
+            type: 'module',
+          }
+        );
+      };
+
+      switch (label) {
+        case 'json':
+          return getWorkerModule('language/json/json.worker', label);
+        case 'css':
+        case 'scss':
+        case 'less':
+          return getWorkerModule('language/css/css.worker', label);
+        case 'html':
+        case 'handlebars':
+        case 'razor':
+          return getWorkerModule('language/html/html.worker', label);
+        case 'typescript':
+        case 'javascript':
+          return getWorkerModule('language/typescript/ts.worker', label);
+        default:
+          return getWorkerModule('editor/editor.worker', label);
+      }
+    },
+  };
+}
 
 interface MonacoEditorProps {
   value: string;
@@ -24,17 +50,9 @@ export function MonacoEditor({ value, language = 'javascript', onChange, readOnl
   const editorRef = useRef<HTMLDivElement>(null);
   const monacoEditorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 
-  useEffect(() => {
-    // Configure Monaco environment for web workers - must be set globally before editor creation
-    if (typeof window !== 'undefined' && !(window as any).MonacoEnvironment) {
-      (window as any).MonacoEnvironment = {
-        getWorker(_: any, label: string) {
-          // Return null to force Monaco to run in main thread (prevents worker errors)
-          return null;
-        }
-      };
-    }
-  }, []);
+  // The useEffect hook for Monaco environment configuration is removed as it's now configured globally above.
+  // The original code had a separate useEffect for this, but it's more appropriate to configure it once globally.
+  // The logic to return null for workers was a workaround for a different issue and is replaced by proper worker configuration.
 
   useEffect(() => {
     if (!editorRef.current) return;

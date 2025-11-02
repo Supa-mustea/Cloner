@@ -141,7 +141,7 @@ export default function IDE() {
     try {
       const response = await apiRequest('POST', '/api/generate-backend', {
         framework: selectedFramework,
-        existingFiles: files,
+        files: files,
         prompt: backendPrompt,
       });
       const data = await response.json();

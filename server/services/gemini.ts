@@ -98,6 +98,11 @@ export async function generateBackend(
   existingFiles: FileNode[],
   prompt?: string
 ): Promise<{ files: FileNode[] }> {
+  // Validate input
+  if (!existingFiles || existingFiles.length === 0) {
+    throw new Error("No existing files provided. Please clone a website first before generating backend.");
+  }
+
   const frameworkDetails = {
     nodejs: {
       name: 'Node.js with Express',
