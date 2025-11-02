@@ -13,6 +13,46 @@ export function MonacoEditor({ value, language = 'javascript', onChange, readOnl
   const monacoEditorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 
   useEffect(() => {
+    // Configure Monaco environment for web workers
+    if (typeof window !== 'undefined') {
+      (window as any).MonacoEnvironment = {
+        getWorker(_: any, label: string) {
+          const getWorkerModule = (moduleUrl: string, label: string) => {
+            return new Worker(
+              new URL(
+                `/node_modules/monaco-editor/esm/vs/${moduleUrl}`,
+                import.meta.url
+              ),
+              {
+                name: label,
+                type: 'module',
+              }
+            );
+          };
+
+          switch (label) {
+            case 'json':
+              return getWorkerModule('language/json/json.worker.js', label);
+            case 'css':
+            case 'scss':
+            case 'less':
+              return getWorkerModule('language/css/css.worker.js', label);
+            case 'html':
+            case 'handlebars':
+            case 'razor':
+              return getWorkerModule('language/html/html.worker.js', label);
+            case 'typescript':
+            case 'javascript':
+              return getWorkerModule('language/typescript/ts.worker.js', label);
+            default:
+              return getWorkerModule('editor/editor.worker.js', label);
+          }
+        },
+      };
+    }
+  }, []);
+
+
     if (!editorRef.current) return;
 
     // Create Monaco editor
