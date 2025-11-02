@@ -41,28 +41,28 @@ export function Header({
   isGenerating,
 }: HeaderProps) {
   return (
-    <header className="h-16 bg-card border-b border-border px-6 flex items-center gap-4">
+    <header className="min-h-16 bg-card border-b border-border px-3 sm:px-6 py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-4">
       {/* Logo */}
       <div className="flex items-center gap-2 flex-shrink-0">
         <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
           <Code2 className="h-5 w-5 text-primary-foreground" />
         </div>
-        <span className="text-xl font-bold hidden lg:block">AI Cloner</span>
+        <span className="text-xl font-bold hidden sm:block">AI Cloner</span>
       </div>
 
       {/* URL Input */}
-      <div className="flex-1 max-w-md">
+      <div className="flex-1 w-full sm:w-auto sm:max-w-md order-3 sm:order-none">
         <Input
           placeholder="https://example.com"
           value={url}
           onChange={(e) => onUrlChange(e.target.value)}
-          className="h-10 bg-muted border-border"
+          className="h-10 bg-muted border-border text-sm"
           data-testid="input-url"
         />
       </div>
 
       {/* Prompt Input */}
-      <div className="flex-1 max-w-lg hidden md:block">
+      <div className="flex-1 max-w-lg hidden lg:block">
         <Textarea
           placeholder="Optional: Describe what you want to clone or modify..."
           value={prompt}
@@ -75,7 +75,7 @@ export function Header({
 
       {/* Framework Selector */}
       <Select value={framework} onValueChange={(value) => onFrameworkChange(value as 'nodejs' | 'python' | 'go')}>
-        <SelectTrigger className="w-40 bg-muted border-border" data-testid="select-framework">
+        <SelectTrigger className="w-32 sm:w-40 bg-muted border-border text-sm" data-testid="select-framework">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -101,21 +101,23 @@ export function Header({
       </Select>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-2 flex-shrink-0 order-2 sm:order-none ml-auto sm:ml-0">
         <Button
           onClick={onClone}
           disabled={!url || isCloning}
           data-testid="button-clone"
+          size="sm"
+          className="h-10"
         >
           {isCloning ? (
             <>
-              <div className="h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2" />
-              Cloning...
+              <div className="h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin sm:mr-2" />
+              <span className="hidden sm:inline">Cloning...</span>
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4 mr-2" />
-              Clone
+              <Sparkles className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Clone</span>
             </>
           )}
         </Button>
@@ -125,6 +127,8 @@ export function Header({
           onClick={onGenerateBackend}
           disabled={isGenerating}
           data-testid="button-generate-backend"
+          size="sm"
+          className="hidden md:flex h-10"
         >
           {isGenerating ? 'Generating...' : 'Generate Backend'}
         </Button>
@@ -133,9 +137,11 @@ export function Header({
           variant="secondary"
           onClick={onOpenProjects}
           data-testid="button-projects"
+          size="sm"
+          className="hidden sm:flex h-10"
         >
-          <FolderOpen className="h-4 w-4 mr-2" />
-          Projects
+          <FolderOpen className="h-4 w-4 sm:mr-2" />
+          <span className="hidden lg:inline">Projects</span>
         </Button>
 
         <Button
@@ -143,6 +149,7 @@ export function Header({
           size="icon"
           onClick={onExport}
           data-testid="button-export"
+          className="h-10 w-10"
         >
           <Download className="h-4 w-4" />
         </Button>

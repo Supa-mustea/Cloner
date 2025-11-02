@@ -64,5 +64,5 @@ export function MonacoEditor({ value, language = 'javascript', onChange, readOnl
     }
   }, [language]);
 
-  return <div ref={editorRef} className="w-full h-full" data-testid="monaco-editor" />;
+  return <div ref={editorRef} className="w-full h-full touch-none" data-testid="monaco-editor" />;
 }

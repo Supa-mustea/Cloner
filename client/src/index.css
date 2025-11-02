@@ -233,6 +233,31 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    /* Prevent zoom on iOS double-tap */
+    touch-action: manipulation;
+    /* Smooth scrolling on mobile */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Optimize for mobile touch targets */
+  @media (max-width: 768px) {
+    button, a, [role="button"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  /* Fix viewport height on mobile browsers */
+  .h-screen {
+    height: 100vh;
+    height: 100dvh; /* Dynamic viewport height for mobile browsers */
+  }
+
+  /* Prevent text selection on mobile when interacting with UI */
+  button, .resizable-handle {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 

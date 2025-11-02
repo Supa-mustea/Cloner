@@ -9,6 +9,9 @@ import { LoadingOverlay } from '@/components/LoadingOverlay';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import JSZip from 'jszip';
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function IDE() {
   const [url, setUrl] = useState('');
@@ -23,6 +26,7 @@ export default function IDE() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   // Load projects from backend on mount
   useEffect(() => {
@@ -50,14 +54,14 @@ export default function IDE() {
   const handleCodeChange = useCallback((fileId: string, content: string) => {
     setFiles((prevFiles) => {
       const updated = updateFileContent(prevFiles, fileId, content);
-      
+
       // Add to version history using the updated files
       const file = findFileById(updated, fileId);
       if (file) {
         setVersionHistory((prev) => {
           const fileVersions = prev.filter(v => v.fileId === fileId);
           const otherVersions = prev.filter(v => v.fileId !== fileId);
-          
+
           const newVersion: VersionSnapshot = {
             id: `${fileId}-${Date.now()}`,
             timestamp: Date.now(),
@@ -65,13 +69,13 @@ export default function IDE() {
             fileName: file.name,
             content,
           };
-          
+
           // Keep only last 10 versions per file
           const updatedFileVersions = [newVersion, ...fileVersions].slice(0, 10);
           return [...updatedFileVersions, ...otherVersions];
         });
       }
-      
+
       return updated;
     });
   }, []);
@@ -94,7 +98,7 @@ export default function IDE() {
       const response = await apiRequest('POST', '/api/clone', { url, prompt });
       const data = await response.json();
       setFiles(data.files);
-      
+
       // Select the first HTML file
       const htmlFile = findFileByExtension(data.files, '.html');
       if (htmlFile) {
@@ -184,7 +188,7 @@ export default function IDE() {
     setUrl(project.url || '');
     setCurrentFileId(project.currentFileId);
     setFramework(project.framework || 'nodejs');
-    
+
     toast({
       title: 'Project loaded',
       description: `Project "${project.name}" loaded successfully`,
@@ -220,7 +224,7 @@ export default function IDE() {
 
     try {
       const zip = new JSZip();
-      
+
       const addFilesToZip = (nodes: FileNode[], folder: JSZip) => {
         nodes.forEach((node) => {
           if (node.type === 'file') {
@@ -258,7 +262,7 @@ export default function IDE() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
+    <div className="h-screen w-screen flex flex-col overflow-hidden bg-background">
       <Header
         url={url}
         prompt={prompt}
@@ -274,30 +278,61 @@ export default function IDE() {
         isGenerating={isGenerating}
       />
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* File Explorer */}
-        <div className="w-64 flex-shrink-0">
-          <FileExplorer
-            files={files}
-            selectedFileId={currentFileId}
-            onFileSelect={handleFileSelect}
-          />
-        </div>
+      <div className="flex-1 overflow-hidden">
+        {isMobile ? (
+          <Tabs defaultValue="files" className="h-full flex flex-col">
+            <TabsList className="w-full rounded-none border-b bg-muted/30 h-12">
+              <TabsTrigger value="files" className="flex-1">Files</TabsTrigger>
+              <TabsTrigger value="editor" className="flex-1">Editor</TabsTrigger>
+              <TabsTrigger value="preview" className="flex-1">Preview</TabsTrigger>
+            </TabsList>
+            <TabsContent value="files" className="flex-1 mt-0 overflow-hidden">
+              <FileExplorer
+                files={files}
+                selectedFileId={currentFileId}
+                onFileSelect={handleFileSelect}
+              />
+            </TabsContent>
+            <TabsContent value="editor" className="flex-1 mt-0 overflow-hidden">
+              <CodeEditorPanel
+                currentFile={currentFile}
+                onCodeChange={handleCodeChange}
+                versionHistory={versionHistory}
+                onRevertVersion={handleRevertVersion}
+              />
+            </TabsContent>
+            <TabsContent value="preview" className="flex-1 mt-0 overflow-hidden">
+              <PreviewPanel files={files} />
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <ResizablePanelGroup direction="horizontal">
+            <ResizablePanel defaultSize={20} minSize={15} className="hidden md:block">
+              <FileExplorer
+                files={files}
+                selectedFileId={currentFileId}
+                onFileSelect={handleFileSelect}
+              />
+            </ResizablePanel>
 
-        {/* Code Editor */}
-        <div className="flex-1 min-w-0 border-r border-border">
-          <CodeEditorPanel
-            currentFile={currentFile}
-            onCodeChange={handleCodeChange}
-            versionHistory={versionHistory}
-            onRevertVersion={handleRevertVersion}
-          />
-        </div>
+            <ResizableHandle className="hidden md:flex" />
 
-        {/* Preview */}
-        <div className="flex-1 min-w-0">
-          <PreviewPanel files={files} />
-        </div>
+            <ResizablePanel defaultSize={40} minSize={30}>
+              <CodeEditorPanel
+                currentFile={currentFile}
+                onCodeChange={handleCodeChange}
+                versionHistory={versionHistory}
+                onRevertVersion={handleRevertVersion}
+              />
+            </ResizablePanel>
+
+            <ResizableHandle />
+
+            <ResizablePanel defaultSize={40} minSize={30}>
+              <PreviewPanel files={files} />
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        )}
       </div>
 
       <ProjectsModal
