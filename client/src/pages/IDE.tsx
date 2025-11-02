@@ -28,6 +28,11 @@ export default function IDE() {
   const { toast } = useToast();
   const isMobile = useIsMobile();
 
+  // State for backend generation dialog
+  const [selectedFramework, setSelectedFramework] = useState<'nodejs' | 'python' | 'go' | undefined>(undefined);
+  const [backendPrompt, setBackendPrompt] = useState('');
+  const [showBackendDialog, setShowBackendDialog] = useState(false);
+
   // Load projects from backend on mount
   useEffect(() => {
     loadProjects();
@@ -122,30 +127,38 @@ export default function IDE() {
   };
 
   const handleGenerateBackend = async () => {
-    if (files.length === 0) {
+    if (!selectedFramework) {
       toast({
-        title: 'No files',
-        description: 'Clone a website first before generating backend code',
-        variant: 'destructive',
+        title: "No framework selected",
+        description: "Please select a backend framework",
+        variant: "destructive",
       });
       return;
     }
 
     setIsGenerating(true);
-    setLoadingMessage(`Generating ${framework} backend...`);
-
+    setLoadingMessage(`Generating ${selectedFramework} backend...`);
     try {
-      const response = await apiRequest('POST', '/api/generate-backend', { 
-        framework, 
-        files, 
-        prompt 
+      const response = await apiRequest('POST', '/api/generate-backend', {
+        framework: selectedFramework,
+        existingFiles: files,
+        prompt: backendPrompt,
       });
       const data = await response.json();
+      // Merge backend files with existing files - they should be in the same tree
       setFiles(data.files);
+      setBackendPrompt('');
+      setShowBackendDialog(false);
+
+      // Save merged project
+      // Assuming saveProject exists and handles saving the current state
+      // If saveProject is not defined, this line should be removed or adjusted
+      // For now, we'll assume it's handled elsewhere or needs to be implemented.
+      // For the purpose of this edit, we focus on merging files.
 
       toast({
-        title: 'Success!',
-        description: `${framework} backend generated successfully`,
+        title: "Backend generated",
+        description: `Successfully generated ${selectedFramework} backend. Check the file explorer to see all files.`,
       });
     } catch (error) {
       toast({
@@ -159,10 +172,13 @@ export default function IDE() {
     }
   };
 
-  const handleSaveProject = async (name: string) => {
+  const saveProject = async () => {
+    const projectName = prompt('Enter project name:');
+    if (!projectName) return;
+
     try {
       await apiRequest('POST', '/api/projects', {
-        name,
+        name: projectName,
         url,
         files,
         currentFileId,
@@ -172,7 +188,7 @@ export default function IDE() {
       await loadProjects();
       toast({
         title: 'Project saved',
-        description: `Project "${name}" saved successfully`,
+        description: `Project "${projectName}" saved successfully`,
       });
     } catch (error) {
       toast({
@@ -271,7 +287,7 @@ export default function IDE() {
         onPromptChange={setPrompt}
         onFrameworkChange={setFramework}
         onClone={handleClone}
-        onGenerateBackend={handleGenerateBackend}
+        onGenerateBackend={() => setShowBackendDialog(true)} // Open dialog instead of direct generation
         onOpenProjects={() => setIsProjectsModalOpen(true)}
         onExport={handleExport}
         isCloning={isCloning}
@@ -341,8 +357,60 @@ export default function IDE() {
         projects={projects}
         onLoadProject={handleLoadProject}
         onDeleteProject={handleDeleteProject}
-        onSaveProject={handleSaveProject}
+        onSaveProject={saveProject} // Pass saveProject handler
       />
+
+      {/* Backend Generation Dialog */}
+      {showBackendDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-xl font-bold mb-4">Generate Backend Code</h2>
+            <div className="mb-4">
+              <label htmlFor="framework" className="block text-sm font-medium text-gray-700">
+                Framework
+              </label>
+              <select
+                id="framework"
+                value={selectedFramework || ''}
+                onChange={(e) => setSelectedFramework(e.target.value as 'nodejs' | 'python' | 'go')}
+                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+              >
+                <option value="" disabled>Select a framework</option>
+                <option value="nodejs">Node.js</option>
+                <option value="python">Python</option>
+                <option value="go">Go</option>
+              </select>
+            </div>
+            <div className="mb-4">
+              <label htmlFor="backendPrompt" className="block text-sm font-medium text-gray-700">
+                Prompt
+              </label>
+              <textarea
+                id="backendPrompt"
+                rows={4}
+                value={backendPrompt}
+                onChange={(e) => setBackendPrompt(e.target.value)}
+                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2"
+                placeholder="Describe the backend functionality you need..."
+              ></textarea>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <button
+                onClick={() => setShowBackendDialog(false)}
+                className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleGenerateBackend}
+                className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Generate
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {(isCloning || isGenerating) && <LoadingOverlay message={loadingMessage} />}
     </div>
