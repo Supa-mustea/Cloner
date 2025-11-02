@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 
@@ -52,7 +53,7 @@ export function MonacoEditor({ value, language = 'javascript', onChange, readOnl
     }
   }, []);
 
-
+  useEffect(() => {
     if (!editorRef.current) return;
 
     // Create Monaco editor
