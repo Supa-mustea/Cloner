@@ -17,36 +17,25 @@ export function MonacoEditor({ value, language = 'javascript', onChange, readOnl
     // Configure Monaco environment for web workers
     if (typeof window !== 'undefined') {
       (window as any).MonacoEnvironment = {
-        getWorker(_: any, label: string) {
-          const getWorkerModule = (moduleUrl: string, label: string) => {
-            return new Worker(
-              new URL(
-                `/node_modules/monaco-editor/esm/vs/${moduleUrl}`,
-                import.meta.url
-              ),
-              {
-                name: label,
-                type: 'module',
-              }
-            );
-          };
-
+        getWorkerUrl(_: any, label: string) {
+          const base = '/node_modules/monaco-editor/esm/vs';
+          
           switch (label) {
             case 'json':
-              return getWorkerModule('language/json/json.worker.js', label);
+              return `${base}/language/json/json.worker.js`;
             case 'css':
             case 'scss':
             case 'less':
-              return getWorkerModule('language/css/css.worker.js', label);
+              return `${base}/language/css/css.worker.js`;
             case 'html':
             case 'handlebars':
             case 'razor':
-              return getWorkerModule('language/html/html.worker.js', label);
+              return `${base}/language/html/html.worker.js`;
             case 'typescript':
             case 'javascript':
-              return getWorkerModule('language/typescript/ts.worker.js', label);
+              return `${base}/language/typescript/ts.worker.js`;
             default:
-              return getWorkerModule('editor/editor.worker.js', label);
+              return `${base}/editor/editor.worker.js`;
           }
         },
       };
