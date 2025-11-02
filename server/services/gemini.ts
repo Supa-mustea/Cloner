@@ -46,7 +46,7 @@ Return ONLY the JSON object, no markdown formatting.`;
     });
 
     let jsonText = response.text || "{}";
-    
+
     // Clean up the response text in case it contains markdown code blocks
     jsonText = jsonText.trim();
     if (jsonText.startsWith("```json")) {
@@ -54,7 +54,7 @@ Return ONLY the JSON object, no markdown formatting.`;
     } else if (jsonText.startsWith("```")) {
       jsonText = jsonText.replace(/^```\s*/, "").replace(/\s*```$/, "");
     }
-    
+
     let parsedResult;
     try {
       parsedResult = JSON.parse(jsonText);
@@ -62,22 +62,22 @@ Return ONLY the JSON object, no markdown formatting.`;
       console.error("Failed to parse AI response:", jsonText);
       throw new Error("AI returned invalid JSON format. Please try again.");
     }
-    
+
     // Validate that the response has the expected structure
     if (!parsedResult.files || !Array.isArray(parsedResult.files)) {
       console.error("Invalid AI response structure:", parsedResult);
       throw new Error("AI response missing files array. Please try again.");
     }
-    
+
     // Validate that files array is not empty
     if (parsedResult.files.length === 0) {
       throw new Error("AI generated no files. Please check the URL or try a different website.");
     }
-    
+
     return parsedResult;
   } catch (error) {
     console.error("Gemini API error:", error);
-    
+
     // Provide more specific error messages
     if (error instanceof Error) {
       if (error.message.includes("API key")) {
@@ -88,7 +88,7 @@ Return ONLY the JSON object, no markdown formatting.`;
         throw error; // Re-throw our custom parsing errors
       }
     }
-    
+
     throw new Error("Failed to clone website. Please try again or check the URL.");
   }
 }
@@ -117,10 +117,10 @@ export async function generateBackend(
   };
 
   const details = frameworkDetails[framework];
-  
+
   // Serialize existing files into a readable format for the AI
   const filesDescription = serializeFileTree(existingFiles);
-  
+
   const systemPrompt = `You are an expert backend developer. Generate a complete ${details.name} backend application.
 
 Analyze the existing frontend files and create a complementary backend with:
@@ -169,7 +169,7 @@ ${filesDescription}`;
     });
 
     let jsonText = response.text || "{}";
-    
+
     // Clean up the response text in case it contains markdown code blocks
     jsonText = jsonText.trim();
     if (jsonText.startsWith("```json")) {
@@ -177,7 +177,7 @@ ${filesDescription}`;
     } else if (jsonText.startsWith("```")) {
       jsonText = jsonText.replace(/^```\s*/, "").replace(/\s*```$/, "");
     }
-    
+
     let parsedResult;
     try {
       parsedResult = JSON.parse(jsonText);
@@ -185,25 +185,25 @@ ${filesDescription}`;
       console.error("Failed to parse AI response:", jsonText);
       throw new Error("AI returned invalid JSON format. Please try again.");
     }
-    
+
     // Validate that the response has the expected structure
     if (!parsedResult.files || !Array.isArray(parsedResult.files)) {
       console.error("Invalid AI response structure:", parsedResult);
       throw new Error("AI response missing files array. Please try again.");
     }
-    
+
     // Validate that files array is not empty
     if (parsedResult.files.length === 0) {
       throw new Error("AI generated no backend files. Please provide more specific requirements.");
     }
-    
+
     // Merge the new backend files with existing files
     const mergedFiles = mergeFileTrees(existingFiles, parsedResult.files);
-    
+
     return { files: mergedFiles };
   } catch (error) {
     console.error("Gemini API error:", error);
-    
+
     // Provide more specific error messages
     if (error instanceof Error) {
       if (error.message.includes("API key")) {
@@ -214,7 +214,7 @@ ${filesDescription}`;
         throw error; // Re-throw our custom parsing errors
       }
     }
-    
+
     throw new Error("Failed to generate backend. Please try again or provide more specific requirements.");
   }
 }
@@ -243,7 +243,7 @@ function serializeFileTree(files: FileNode[], indent: number = 0): string {
 function mergeFileTrees(existing: FileNode[], newFiles: FileNode[]): FileNode[] {
   // Create a copy of existing files
   const result: FileNode[] = [...existing];
-  
+
   // Add or replace with new files
   for (const newFile of newFiles) {
     const existingIndex = result.findIndex(f => f.path === newFile.path);
@@ -255,6 +255,6 @@ function mergeFileTrees(existing: FileNode[], newFiles: FileNode[]): FileNode[] 
       result.push(newFile);
     }
   }
-  
+
   return result;
 }
