@@ -45,18 +45,51 @@ Return ONLY the JSON object, no markdown formatting.`;
       contents: userPrompt,
     });
 
-    const jsonText = response.text || "{}";
-    const parsedResult = JSON.parse(jsonText);
+    let jsonText = response.text || "{}";
+    
+    // Clean up the response text in case it contains markdown code blocks
+    jsonText = jsonText.trim();
+    if (jsonText.startsWith("```json")) {
+      jsonText = jsonText.replace(/^```json\s*/, "").replace(/\s*```$/, "");
+    } else if (jsonText.startsWith("```")) {
+      jsonText = jsonText.replace(/^```\s*/, "").replace(/\s*```$/, "");
+    }
+    
+    let parsedResult;
+    try {
+      parsedResult = JSON.parse(jsonText);
+    } catch (parseError) {
+      console.error("Failed to parse AI response:", jsonText);
+      throw new Error("AI returned invalid JSON format. Please try again.");
+    }
     
     // Validate that the response has the expected structure
     if (!parsedResult.files || !Array.isArray(parsedResult.files)) {
-      throw new Error("Invalid response from AI: missing files array");
+      console.error("Invalid AI response structure:", parsedResult);
+      throw new Error("AI response missing files array. Please try again.");
+    }
+    
+    // Validate that files array is not empty
+    if (parsedResult.files.length === 0) {
+      throw new Error("AI generated no files. Please check the URL or try a different website.");
     }
     
     return parsedResult;
   } catch (error) {
     console.error("Gemini API error:", error);
-    throw new Error("Failed to clone website with AI");
+    
+    // Provide more specific error messages
+    if (error instanceof Error) {
+      if (error.message.includes("API key")) {
+        throw new Error("Invalid or missing Gemini API key. Please check your environment variables.");
+      } else if (error.message.includes("quota") || error.message.includes("rate limit")) {
+        throw new Error("API rate limit exceeded. Please try again in a moment.");
+      } else if (error.message.includes("JSON") || error.message.includes("files array")) {
+        throw error; // Re-throw our custom parsing errors
+      }
+    }
+    
+    throw new Error("Failed to clone website. Please try again or check the URL.");
   }
 }
 
@@ -135,12 +168,33 @@ ${filesDescription}`;
       contents: userPrompt,
     });
 
-    const jsonText = response.text || "{}";
-    const parsedResult = JSON.parse(jsonText);
+    let jsonText = response.text || "{}";
+    
+    // Clean up the response text in case it contains markdown code blocks
+    jsonText = jsonText.trim();
+    if (jsonText.startsWith("```json")) {
+      jsonText = jsonText.replace(/^```json\s*/, "").replace(/\s*```$/, "");
+    } else if (jsonText.startsWith("```")) {
+      jsonText = jsonText.replace(/^```\s*/, "").replace(/\s*```$/, "");
+    }
+    
+    let parsedResult;
+    try {
+      parsedResult = JSON.parse(jsonText);
+    } catch (parseError) {
+      console.error("Failed to parse AI response:", jsonText);
+      throw new Error("AI returned invalid JSON format. Please try again.");
+    }
     
     // Validate that the response has the expected structure
     if (!parsedResult.files || !Array.isArray(parsedResult.files)) {
-      throw new Error("Invalid response from AI: missing files array");
+      console.error("Invalid AI response structure:", parsedResult);
+      throw new Error("AI response missing files array. Please try again.");
+    }
+    
+    // Validate that files array is not empty
+    if (parsedResult.files.length === 0) {
+      throw new Error("AI generated no backend files. Please provide more specific requirements.");
     }
     
     // Merge the new backend files with existing files
@@ -149,7 +203,19 @@ ${filesDescription}`;
     return { files: mergedFiles };
   } catch (error) {
     console.error("Gemini API error:", error);
-    throw new Error("Failed to generate backend with AI");
+    
+    // Provide more specific error messages
+    if (error instanceof Error) {
+      if (error.message.includes("API key")) {
+        throw new Error("Invalid or missing Gemini API key. Please check your environment variables.");
+      } else if (error.message.includes("quota") || error.message.includes("rate limit")) {
+        throw new Error("API rate limit exceeded. Please try again in a moment.");
+      } else if (error.message.includes("JSON") || error.message.includes("files array")) {
+        throw error; // Re-throw our custom parsing errors
+      }
+    }
+    
+    throw new Error("Failed to generate backend. Please try again or provide more specific requirements.");
   }
 }
 
